@@ -478,6 +478,10 @@ def run_fixture_tests(yara_files: List[Path], sigma_files: List[Path]) -> List[s
             {
                 "ParentImage": "/usr/bin/node",
                 "CommandLine": "mcp-inspector start --transport stdio",
+            },
+            {
+                "ParentImage": "/usr/bin/node",
+                "CommandLine": "mcp-inspector --endpoint /sse",
             }
         ],
         "cve_2025_53109_53110_filesystem_escape": [
@@ -502,6 +506,16 @@ def run_fixture_tests(yara_files: List[Path], sigma_files: List[Path]) -> List[s
 
         if not matcher(sample):
             errors.append(f"Sigma fixture fail: '{name}' did not match its positive fixture")
+
+        if name == "cve_2025_49596_mcp_inspector_rce":
+            second_positive = {
+                "ParentImage": "/usr/bin/npx",
+                "CommandLine": "mcp-inspector proxy /sse --transport stdio",
+            }
+            if not matcher(second_positive):
+                errors.append(
+                    "Sigma fixture fail: 'cve_2025_49596_mcp_inspector_rce' did not match the proxy-only positive fixture"
+                )
 
         for idx, benign in enumerate(sigma_benign_fixtures.get(name, []), start=1):
             if matcher(benign):

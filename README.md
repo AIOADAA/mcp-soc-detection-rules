@@ -1,5 +1,7 @@
 # MCP SOC 탐지 규칙
 
+[![validate-rules](https://github.com/AIOADAA/mcp-soc-detection-rules/actions/workflows/validate-rules.yml/badge.svg)](https://github.com/AIOADAA/mcp-soc-detection-rules/actions/workflows/validate-rules.yml)
+
 MCP(Model Context Protocol) 서버와 에이전트 스킬을 점검할 때 쓰는 탐지 규칙 모음입니다. 설치 전에는 **YARA**로 스킬 문서·메타데이터를 정적으로 보고, 실행 후에는 **Sigma**로 프로세스 생성 로그에서 의심 행위를 찾습니다.
 
 현재 규칙 수: **4 YARA + 5 Sigma = 9 rules**

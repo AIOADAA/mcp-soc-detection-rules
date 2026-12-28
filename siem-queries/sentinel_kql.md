@@ -2,8 +2,13 @@
 
 ## 1) mcp_suspicious_stdio_spawn
 ```kql
+// Scope: Windows process events only (logsource.product: windows)
 DeviceProcessEvents
-| where tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) has_any ("uvx", "npx", "node", "python", "python3")
+| where tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "uvx"
+   or tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "npx"
+   or tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "node"
+   or tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "python"
+   or tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "python3"
 | where tolower(ProcessCommandLine) contains "curl "
    or tolower(ProcessCommandLine) contains "wget "
    or tolower(ProcessCommandLine) contains "powershell"
@@ -15,8 +20,14 @@ FP 트리아지: 릴리스/배포 자동화 계정의 실행인지 먼저 분리
 
 ## 2) mcp_imds_ssrf_attempt
 ```kql
+// Scope: Linux process events only (logsource.product: linux)
 DeviceProcessEvents
-| where tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) has_any ("uvx", "npx", "node", "python", "python3")
+| where InitiatingProcessFolderPath startswith "/"
+| where tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "uvx"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "npx"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "node"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "python"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "python3"
 | where tolower(ProcessCommandLine) contains "169.254.169.254"
    or tolower(ProcessCommandLine) contains "metadata.google.internal"
    or tolower(ProcessCommandLine) contains "/latest/meta-data"
@@ -30,9 +41,12 @@ FP 트리아지: 인프라 점검/부트스트랩 작업 승인 내역과 일치
 
 ## 3) cve_2025_6514_mcp_remote_cmdi
 ```kql
+// Scope: Linux process events only (logsource.product: linux)
 DeviceProcessEvents
-| where tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "mcp-remote"
-   or tolower(InitiatingProcessFileName) in ("node", "node.exe", "npx", "npx.cmd")
+| where InitiatingProcessFolderPath startswith "/"
+| where tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "mcp-remote"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "node"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "npx"
 | where tolower(ProcessCommandLine) contains "authorization_endpoint"
    or tolower(ProcessCommandLine) contains "oauth"
    or tolower(ProcessCommandLine) contains "openid-configuration"
@@ -48,10 +62,13 @@ FP 트리아지: 정상 OAuth 테스트라도 셸 연산자가 섞이면 입력�
 
 ## 4) cve_2025_49596_mcp_inspector_rce
 ```kql
+// Scope: Linux process events only (logsource.product: linux)
 DeviceProcessEvents
-| where tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "mcp-inspector"
-   or tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "inspector"
-   or tolower(InitiatingProcessFileName) in ("node", "node.exe", "npx", "npx.cmd")
+| where InitiatingProcessFolderPath startswith "/"
+| where tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "mcp-inspector"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "inspector"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "node"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "npx"
 | where (
     tolower(ProcessCommandLine) contains "bash -c"
     or tolower(ProcessCommandLine) contains "sh -c"
@@ -75,9 +92,12 @@ FP 트리아지: 개발용 inspector 실행이라면 루프백 한정, 호출 �
 
 ## 5) cve_2025_53109_53110_filesystem_escape
 ```kql
+// Scope: Linux process events only (logsource.product: linux)
 DeviceProcessEvents
-| where tolower(InitiatingProcessFileName) in ("node", "node.exe", "npx", "npx.cmd")
-   or tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "server-filesystem"
+| where InitiatingProcessFolderPath startswith "/"
+| where tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "node"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "npx"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "server-filesystem"
 | where tolower(ProcessCommandLine) contains "server-filesystem"
    or tolower(ProcessCommandLine) contains "@modelcontextprotocol/server-filesystem"
    or tolower(ProcessCommandLine) contains "allowed_directories"
