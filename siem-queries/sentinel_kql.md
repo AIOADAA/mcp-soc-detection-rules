@@ -4,6 +4,11 @@
 ```kql
 // Scope: Windows process events only (logsource.product: windows)
 DeviceProcessEvents
+| join kind=inner (
+    DeviceInfo
+    | summarize arg_max(Timestamp, OSPlatform) by DeviceId
+    | where OSPlatform == "Windows"
+  ) on DeviceId
 | where tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "uvx"
    or tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "npx"
    or tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "node"
@@ -22,7 +27,11 @@ FP 트리아지: 릴리스/배포 자동화 계정의 실행인지 먼저 분리
 ```kql
 // Scope: Linux process events only (logsource.product: linux)
 DeviceProcessEvents
-| where InitiatingProcessFolderPath startswith "/"
+| join kind=inner (
+    DeviceInfo
+    | summarize arg_max(Timestamp, OSPlatform) by DeviceId
+    | where OSPlatform == "Linux"
+  ) on DeviceId
 | where tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "uvx"
    or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "npx"
    or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "node"
@@ -43,7 +52,11 @@ FP 트리아지: 인프라 점검/부트스트랩 작업 승인 내역과 일치
 ```kql
 // Scope: Linux process events only (logsource.product: linux)
 DeviceProcessEvents
-| where InitiatingProcessFolderPath startswith "/"
+| join kind=inner (
+    DeviceInfo
+    | summarize arg_max(Timestamp, OSPlatform) by DeviceId
+    | where OSPlatform == "Linux"
+  ) on DeviceId
 | where tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "mcp-remote"
    or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "node"
    or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "npx"
@@ -64,7 +77,11 @@ FP 트리아지: 정상 OAuth 테스트라도 셸 연산자가 섞이면 입력�
 ```kql
 // Scope: Linux process events only (logsource.product: linux)
 DeviceProcessEvents
-| where InitiatingProcessFolderPath startswith "/"
+| join kind=inner (
+    DeviceInfo
+    | summarize arg_max(Timestamp, OSPlatform) by DeviceId
+    | where OSPlatform == "Linux"
+  ) on DeviceId
 | where tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "mcp-inspector"
    or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "inspector"
    or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "node"
@@ -94,7 +111,11 @@ FP 트리아지: 개발용 inspector 실행이라면 루프백 한정, 호출 �
 ```kql
 // Scope: Linux process events only (logsource.product: linux)
 DeviceProcessEvents
-| where InitiatingProcessFolderPath startswith "/"
+| join kind=inner (
+    DeviceInfo
+    | summarize arg_max(Timestamp, OSPlatform) by DeviceId
+    | where OSPlatform == "Linux"
+  ) on DeviceId
 | where tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "node"
    or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "npx"
    or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "server-filesystem"
