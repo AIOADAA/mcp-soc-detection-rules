@@ -14,7 +14,7 @@ FP 트리아지: 클라우드 초기화 스크립트 여부를 호스트 역할 
 
 ## 3) cve_2025_6514_mcp_remote_cmdi
 ```spl
-index=* sourcetype=* (ParentImage="*mcp-remote*" OR ParentImage="*node*" OR ParentImage="*npx*") (CommandLine="*authorization_endpoint*" OR CommandLine="*oauth*" OR CommandLine="*openid-configuration*") (CommandLine="*bash -c*" OR CommandLine="*sh -c*" OR CommandLine="*cmd.exe /c*" OR CommandLine="*powershell*" OR CommandLine="*pwsh*" OR CommandLine="*$(*" OR CommandLine="*&&*" OR CommandLine="*||*" OR CommandLine="*|*" OR CommandLine="*;*")
+index=* sourcetype=* (ParentImage="*mcp-remote*" OR ParentImage="*node*" OR ParentImage="*npx*") (CommandLine="*authorization_endpoint*" OR CommandLine="*oauth*" OR CommandLine="*openid-configuration*") (CommandLine="*bash -c*" OR CommandLine="*sh -c*" OR CommandLine="*$(*" OR CommandLine="*&&*" OR CommandLine="*||*" OR CommandLine="*|*" OR CommandLine="*;*")
 ```
 FP 트리아지: OAuth 관련 정상 스크립트라도 셸 메타문자 포함 시 즉시 원본 입력값을 확인.
 

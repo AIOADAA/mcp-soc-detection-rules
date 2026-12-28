@@ -14,7 +14,7 @@ FP 트리아지: 클라우드 부트스트랩/자산 수집 작업 시간대와 
 
 ## 3) cve_2025_6514_mcp_remote_cmdi
 ```kql
-(process.parent.executable:(*mcp-remote* or *node* or *npx*) or process.parent.name:(mcp-remote or node or npx)) and process.command_line:(*authorization_endpoint* or *oauth* or *openid-configuration*) and process.command_line:(*bash\ -c* or *sh\ -c* or *cmd.exe\ /c* or *powershell* or *pwsh* or *$\(* or *&&* or *||* or *|* or *;*)
+(process.parent.executable:(*mcp-remote* or *node* or *npx*) or process.parent.name:(mcp-remote or node or npx)) and process.command_line:(*authorization_endpoint* or *oauth* or *openid-configuration*) and process.command_line:(*bash\ -c* or *sh\ -c* or *$\(* or *&&* or *||* or *|* or *;*)
 ```
 FP 트리아지: 승인된 OAuth 테스트 자동화인지, 실행된 하위 명령이 사전 허용 목록인지 확인.
 

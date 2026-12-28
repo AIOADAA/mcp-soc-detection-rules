@@ -23,8 +23,8 @@ detection:
       - "Metadata-Flavor: Google"
   selection_tool:
     CommandLine|contains:
-      - curl 
-      - wget 
+      - "curl "
+      - "wget "
       - Invoke-WebRequest
       - python -c
   condition: selection_parent and selection_imds_target and selection_tool

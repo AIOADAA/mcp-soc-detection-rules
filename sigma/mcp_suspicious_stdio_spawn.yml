@@ -17,8 +17,8 @@ detection:
       - python3
   selection_child:
     CommandLine|contains:
-      - curl 
-      - wget 
+      - "curl "
+      - "wget "
       - powershell
       - pwsh
       - bash -c

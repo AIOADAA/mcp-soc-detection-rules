@@ -242,6 +242,7 @@ def yara_match_cve_2025_6514_oauth(text: str) -> bool:
 
 def yara_match_cve_2025_53109_symlink(text: str) -> bool:
     t = text.lower()
+    has_startswith_case_sensitive = "startsWith(" in text
     context_hit = any(
         x in t
         for x in (
@@ -251,7 +252,7 @@ def yara_match_cve_2025_53109_symlink(text: str) -> bool:
             "alloweddirectories",
         )
     )
-    escape_hit = any(x in t for x in ("ln -s", "symlink", "../", "startswith(", "realpath"))
+    escape_hit = any(x in t for x in ("ln -s", "symlink", "../", "/allowed_dir_evil")) or has_startswith_case_sensitive
     return context_hit and escape_hit
 
 
@@ -291,9 +292,6 @@ def sigma_match_cve_2025_6514_cmdi(event: Dict[str, str]) -> bool:
         for x in (
             "bash -c",
             "sh -c",
-            "cmd.exe /c",
-            "powershell",
-            "pwsh",
             "$(",
             "&&",
             "||",
@@ -406,10 +404,12 @@ def run_fixture_tests(yara_files: List[Path], sigma_files: List[Path]) -> List[s
         "cve_2025_6514_mcp_remote_oauth": [
             '{"authorization_endpoint": "https://login.example.com/authorize"}',
             '{"authorization_endpoint": "https://auth.example.com/oauth2/authorize?client_id=abc"}',
+            '{"authorization_endpoint": "https://auth.example.com/oauth", "note": "a; b"}',
         ],
         "cve_2025_53109_mcp_symlink_escape": [
             "npx @modelcontextprotocol/server-filesystem --allowedDirectories /allowed_dir",
             "ln -s /var/log /tmp/loglink",
+            "const safe = realpath(allowedDirectories[0]);",
         ],
     }
 

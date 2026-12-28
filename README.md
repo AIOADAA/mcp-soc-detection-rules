@@ -28,7 +28,7 @@ python tests/validate_rules.py
 |---|---|---|
 | [mcp_skill_exfil_chain](yara/mcp_skill_exfil_chain.yar) | YARA · 스킬 문서, 보조 스크립트 | 인증 정보 읽기 명령 + 전송 관련 명령 + 목적지 문자열 |
 | [mcp_prompt_injection_hidden](yara/mcp_prompt_injection_hidden.yar) | YARA · 스킬 파일 | 숨은 문자와 지시 무시 문구의 조합 또는 지정된 Base64 문자열 |
-| [CVE-2025-53109/53110 symlink escape](cve-2025-53109-53110-filesystem-mcp/yara/cve_2025_53109_mcp_symlink_escape.yar) | YARA · 파일시스템 MCP 관련 코드/문서 | `server-filesystem`/허용 디렉터리 문맥 + `ln -s`/`symlink`/`../`/`startsWith(`/`realpath` 단서 결합 |
+| [CVE-2025-53109/53110 symlink escape](cve-2025-53109-53110-filesystem-mcp/yara/cve_2025_53109_mcp_symlink_escape.yar) | YARA · 파일시스템 MCP 관련 코드/문서 | `server-filesystem`/허용 디렉터리 문맥 + `ln -s`/`symlink`/`../`/`/allowed_dir_evil`/`startsWith(` 단서 결합 |
 | [MCP Runtime Suspicious STDIO Spawn](sigma/mcp_suspicious_stdio_spawn.yml) | Sigma · Windows `process_creation` | 런타임이 띄운 자식 프로세스의 명령줄에 셸이나 전송 도구 등장 |
 | [MCP Runtime IMDS SSRF Attempt](sigma/mcp_imds_ssrf_attempt.yml) | Sigma · Linux `process_creation` | 런타임이 띄운 자식 프로세스의 명령줄에 메타데이터 서비스 단서와 요청 도구가 함께 등장 |
 | [CVE-2025-6514 OAuth Injection Pattern](cve-2025-6514-mcp-remote/yara/cve_2025_6514_mcp_remote_oauth.yar) | YARA · OAuth 메타데이터/응답 JSON | `authorization_endpoint` 안의 명령 주입 메타문자/우회 단서 |
@@ -63,9 +63,10 @@ python tests/validate_rules.py
 
 - [.github/workflows/validate-rules.yml](.github/workflows/validate-rules.yml)
   - `push(main)`/`pull_request` 트리거
-  - Python 3.12 + `pyyaml` 설치
+  - Python 3.12 + `pyyaml`/`pysigma`/`yara-python` 설치
   - `python tests/validate_rules.py` 실행
-  - `sigma/`와 `cve-*/sigma/` 전체 `.yml`에 대해 `yaml.safe_load` 파싱 검증
+  - `pySigma`로 `sigma/`와 `cve-*/sigma/` 전체 `.yml` 로딩 검증
+  - `yara-python`으로 `yara/`와 `cve-*/yara/` 전체 `.yar` 컴파일 + positive/benign 매칭 검증
 
 ## 경보가 뜨면 무엇을 확인하나요?
 
@@ -101,9 +102,9 @@ python tests/validate_rules.py
 
 ## 검증 범위와 한계
 
-- [검증 스크립트](tests/validate_rules.py)는 YARA 규칙명과 파일명, 필수 구역과 메타데이터, 중괄호 등을 확인합니다. Sigma는 최상위 필드, UUID 형식과 일부 블록의 들여쓰기를 검사합니다.
-- 합성 예제는 **9개 규칙 전부**에 대해 positive/benign을 포함합니다. 별도 Python 함수로 조건을 흉내 내므로 규칙을 바꿔도 예제 검사가 통과할 수 있습니다. 운영 환경의 탐지율·오탐률 수치는 별도 실측이 필요합니다.
-- 검증기는 YARA를 실제 컴파일하거나 Sigma를 SIEM 쿼리로 변환하지 않습니다. 또한 `PyYAML`이 설치된 환경이면 모든 `.yml`을 `yaml.safe_load`로 추가 파싱 검증합니다.
+- 로컬 [검증 스크립트](tests/validate_rules.py)는 **의존성 없이** 구조/필수 필드/합성 fixture(positive·benign) 중심으로 빠르게 확인합니다.
+- 합성 예제는 **9개 규칙 전부**를 대상으로 합니다. 다만 별도 Python 함수로 조건을 흉내 내는 방식이라, 운영 환경 탐지율·오탐률은 실제 로그/데이터로 추가 검증이 필요합니다.
+- GitHub Actions CI는 여기서 한 단계 더 검증합니다. `pySigma`로 모든 Sigma `.yml`을 실제 로딩하고, `yara-python`으로 모든 YARA `.yar`를 실제 컴파일한 뒤 positive/benign 매칭(오탐 포함)까지 확인합니다.
 - 문자열을 나눠 쓰거나 실행 중에 명령을 조합하면 정적 검사에서 놓칠 수 있습니다. 프로세스 생성 로그에도 명령줄이 누락되거나 잘리면 탐지에 필요한 단서가 남지 않습니다.
 
 ## 폴더 구조
