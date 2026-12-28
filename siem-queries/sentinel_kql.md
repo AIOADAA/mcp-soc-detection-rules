@@ -7,7 +7,7 @@ DeviceProcessEvents
 | join kind=inner (
     DeviceInfo
     | summarize arg_max(Timestamp, OSPlatform) by DeviceId
-    | where OSPlatform == "Windows"
+    | where OSPlatform startswith "Windows"
   ) on DeviceId
 | where tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "uvx"
    or tolower(strcat(InitiatingProcessFolderPath, "\\", InitiatingProcessFileName)) contains "npx"
