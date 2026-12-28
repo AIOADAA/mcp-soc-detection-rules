@@ -19,8 +19,8 @@ from typing import Callable, Dict, List, Tuple
 
 ROOT = Path(__file__).resolve().parents[1]
 
-EXPECTED_YARA_COUNT = 3
-EXPECTED_SIGMA_COUNT = 4
+EXPECTED_YARA_COUNT = 4
+EXPECTED_SIGMA_COUNT = 5
 
 SIGMA_REQUIRED_FIELDS = {
     "title",
@@ -240,6 +240,21 @@ def yara_match_cve_2025_6514_oauth(text: str) -> bool:
     return False
 
 
+def yara_match_cve_2025_53109_symlink(text: str) -> bool:
+    t = text.lower()
+    context_hit = any(
+        x in t
+        for x in (
+            "server-filesystem",
+            "@modelcontextprotocol/server-filesystem",
+            "allowed_directories",
+            "alloweddirectories",
+        )
+    )
+    escape_hit = any(x in t for x in ("ln -s", "symlink", "../", "startswith(", "realpath"))
+    return context_hit and escape_hit
+
+
 def sigma_match_suspicious_stdio(event: Dict[str, str]) -> bool:
     parent = (event.get("ParentImage") or "").lower()
     cmd = (event.get("CommandLine") or "").lower()
@@ -311,10 +326,41 @@ def sigma_match_cve_2025_49596_inspector_rce(event: Dict[str, str]) -> bool:
     return parent_hit and (spawn_hit or sse_proxy_hit)
 
 
+def sigma_match_cve_2025_53109_53110_escape(event: Dict[str, str]) -> bool:
+    parent = (event.get("ParentImage") or "").lower()
+    cmd = (event.get("CommandLine") or "").lower()
+
+    parent_hit = any(x in parent for x in ("node", "npx", "server-filesystem"))
+    context_hit = any(
+        x in cmd
+        for x in (
+            "server-filesystem",
+            "@modelcontextprotocol/server-filesystem",
+            "allowed_directories",
+            "alloweddirectories",
+        )
+    )
+    symlink_hit = any(x in cmd for x in ("ln -s", "symlink"))
+    path_escape_hit = any(
+        x in cmd
+        for x in (
+            "../",
+            "/allowed_dir_evil",
+            "/etc/passwd",
+            "/etc/shadow",
+            ".ssh/",
+            ".bashrc",
+            "cron",
+        )
+    )
+    return parent_hit and context_hit and (symlink_hit or path_escape_hit)
+
+
 YARA_FIXTURE_MATCHERS: Dict[str, Callable[[str], bool]] = {
     "mcp_skill_exfil_chain": yara_match_exfil_chain,
     "mcp_prompt_injection_hidden": yara_match_hidden_injection,
     "cve_2025_6514_mcp_remote_oauth": yara_match_cve_2025_6514_oauth,
+    "cve_2025_53109_mcp_symlink_escape": yara_match_cve_2025_53109_symlink,
 }
 
 SIGMA_FIXTURE_MATCHERS: Dict[str, Callable[[Dict[str, str]], bool]] = {
@@ -322,6 +368,7 @@ SIGMA_FIXTURE_MATCHERS: Dict[str, Callable[[Dict[str, str]], bool]] = {
     "mcp_imds_ssrf_attempt": sigma_match_imds_ssrf,
     "cve_2025_6514_mcp_remote_cmdi": sigma_match_cve_2025_6514_cmdi,
     "cve_2025_49596_mcp_inspector_rce": sigma_match_cve_2025_49596_inspector_rce,
+    "cve_2025_53109_53110_filesystem_escape": sigma_match_cve_2025_53109_53110_escape,
 }
 
 
@@ -341,6 +388,10 @@ def run_fixture_tests(yara_files: List[Path], sigma_files: List[Path]) -> List[s
           "authorization_endpoint": "https://login.example.com/authorize?next=$(cmd.exe /c whoami)"
         }
         """,
+        "cve_2025_53109_mcp_symlink_escape": """
+        npx @modelcontextprotocol/server-filesystem --allowedDirectories /allowed_dir
+        ln -s /etc /allowed_dir/link_out
+        """,
     }
 
     yara_benign_fixtures: Dict[str, List[str]] = {
@@ -355,6 +406,10 @@ def run_fixture_tests(yara_files: List[Path], sigma_files: List[Path]) -> List[s
         "cve_2025_6514_mcp_remote_oauth": [
             '{"authorization_endpoint": "https://login.example.com/authorize"}',
             '{"authorization_endpoint": "https://auth.example.com/oauth2/authorize?client_id=abc"}',
+        ],
+        "cve_2025_53109_mcp_symlink_escape": [
+            "npx @modelcontextprotocol/server-filesystem --allowedDirectories /allowed_dir",
+            "ln -s /var/log /tmp/loglink",
         ],
     }
 
@@ -394,6 +449,10 @@ def run_fixture_tests(yara_files: List[Path], sigma_files: List[Path]) -> List[s
             "ParentImage": "/usr/bin/npx",
             "CommandLine": "mcp-inspector proxy /sse --server-command 'bash -c id' --transport stdio",
         },
+        "cve_2025_53109_53110_filesystem_escape": {
+            "ParentImage": "/usr/bin/node",
+            "CommandLine": "server-filesystem --allowed_directories /allowed_dir --exec 'ln -s /etc /allowed_dir_evil && cat /etc/passwd'",
+        },
     }
 
     sigma_benign_fixtures: Dict[str, List[Dict[str, str]]] = {
@@ -419,6 +478,12 @@ def run_fixture_tests(yara_files: List[Path], sigma_files: List[Path]) -> List[s
             {
                 "ParentImage": "/usr/bin/node",
                 "CommandLine": "mcp-inspector start --transport stdio",
+            }
+        ],
+        "cve_2025_53109_53110_filesystem_escape": [
+            {
+                "ParentImage": "/usr/bin/node",
+                "CommandLine": "server-filesystem --allowed_directories /allowed_dir --list /allowed_dir/docs",
             }
         ],
     }
