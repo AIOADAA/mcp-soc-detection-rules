@@ -1,8 +1,8 @@
 # MCP SOC 탐지 규칙
 
-MCP(Model Context Protocol) 서버와 에이전트 스킬을 점검할 때 쓰는 탐지 규칙 4개입니다. 설치 전에는 **YARA**로 스킬 문서와 스크립트를 살펴보고, 실행 후에는 **Sigma**로 프로세스 생성 로그에서 의심스러운 명령을 찾습니다.
+MCP(Model Context Protocol) 서버와 에이전트 스킬을 점검할 때 쓰는 탐지 규칙 모음입니다. 설치 전에는 **YARA**로 스킬 문서·메타데이터를 정적으로 보고, 실행 후에는 **Sigma**로 프로세스 생성 로그에서 의심 행위를 찾습니다.
 
-Two YARA rules flag possible credential theft and hidden prompt injection in skill files. Two experimental Sigma rules flag suspicious child processes on Windows and cloud metadata access attempts on Linux.
+현재 규칙 수: **3 YARA + 4 Sigma = 7 rules**
 
 ## Quickstart | 한 줄로 검증하기
 
@@ -20,6 +20,8 @@ python tests/validate_rules.py
 
 이 명령은 규칙 파일의 구조와 합성 예제를 검사합니다. PC의 파일이나 운영 로그를 스캔하지 않습니다.
 
+검증 대상은 루트 `yara/`, `sigma/`와 `cve-*/yara/`, `cve-*/sigma/`의 전체 규칙입니다.
+
 ## 탐지 범위
 
 | 규칙 원문 | 검사 대상 | 탐지 단서 |
@@ -28,6 +30,21 @@ python tests/validate_rules.py
 | [mcp_prompt_injection_hidden](yara/mcp_prompt_injection_hidden.yar) | YARA · 스킬 파일 | 숨은 문자와 지시 무시 문구의 조합 또는 지정된 Base64 문자열 |
 | [MCP Runtime Suspicious STDIO Spawn](sigma/mcp_suspicious_stdio_spawn.yml) | Sigma · Windows `process_creation` | 런타임이 띄운 자식 프로세스의 명령줄에 셸이나 전송 도구 등장 |
 | [MCP Runtime IMDS SSRF Attempt](sigma/mcp_imds_ssrf_attempt.yml) | Sigma · Linux `process_creation` | 런타임이 띄운 자식 프로세스의 명령줄에 메타데이터 서비스 단서와 요청 도구가 함께 등장 |
+| [CVE-2025-6514 OAuth Injection Pattern](cve-2025-6514-mcp-remote/yara/cve_2025_6514_mcp_remote_oauth.yar) | YARA · OAuth 메타데이터/응답 JSON | `authorization_endpoint` 안의 명령 주입 메타문자/우회 단서 |
+| [CVE-2025-6514 mcp-remote CMDI](cve-2025-6514-mcp-remote/sigma/cve_2025_6514_mcp_remote_cmdi.yml) | Sigma · Linux `process_creation` | `mcp-remote/node/npx` 문맥 + OAuth 처리 중 비정상 셸 실행 |
+| [CVE-2025-49596 inspector RCE](cve-2025-49596-mcp-inspector/sigma/cve_2025_49596_mcp_inspector_rce.yml) | Sigma · Linux `process_creation` | `mcp-inspector` 문맥에서 `/sse`/`stdio` 또는 의심 자식 프로세스 실행 |
+
+## 실제 MCP CVE 케이스 스터디 (2건)
+
+### 1) CVE-2025-6514 (`mcp-remote`)
+- 공개 NVD/JFrog 정보 기준으로, 신뢰하지 않는 원격 MCP 서버가 OAuth `authorization_endpoint` 값을 조작하면 명령 주입 위험이 생길 수 있습니다.
+- 영향 버전은 NVD 기준 `<= 0.1.15` 범위이며, 업데이트와 신뢰된 서버만 연결하는 운영 정책이 핵심입니다.
+- 상세 분석: [cve-2025-6514-mcp-remote/ANALYSIS.md](cve-2025-6514-mcp-remote/ANALYSIS.md)
+
+### 2) CVE-2025-49596 (`MCP Inspector`)
+- 공개 GHSA/NVD 정보 기준으로 `0.14.1` 미만에서 Inspector 클라이언트-프록시 인증 부재가 있어, 비인증 요청이 `stdio` 명령 실행으로 이어질 수 있습니다.
+- `>= 0.14.1` 업그레이드가 필수이며, 로컬 프록시의 루프백/Origin/Host 가드가 중요합니다.
+- 상세 분석: [cve-2025-49596-mcp-inspector/ANALYSIS.md](cve-2025-49596-mcp-inspector/ANALYSIS.md)
 
 ## 경보가 뜨면 무엇을 확인하나요?
 
@@ -64,8 +81,8 @@ python tests/validate_rules.py
 ## 검증 범위와 한계
 
 - [검증 스크립트](tests/validate_rules.py)는 YARA 규칙명과 파일명, 필수 구역과 메타데이터, 중괄호 등을 확인합니다. Sigma는 최상위 필드, UUID 형식과 일부 블록의 들여쓰기를 검사합니다.
-- 합성 예제는 탐지 대상 4건과 정상 사례 6건입니다. 별도 Python 함수로 조건을 흉내 내므로 규칙을 바꿔도 예제 검사가 통과할 수 있습니다. 운영 환경의 탐지율이나 오탐률은 측정하지 않았습니다.
-- 검증기는 YARA를 컴파일하거나 Sigma를 SIEM 쿼리로 변환하지 않습니다. 두 Sigma 규칙 모두 `status: experimental`, `level: high`입니다. 배포 전 실제 로그에서 `ParentImage`와 `CommandLine`에 어떤 값이 들어오는지 확인하세요.
+- 합성 예제는 **7개 규칙 전부**에 대해 positive/benign을 포함합니다. 별도 Python 함수로 조건을 흉내 내므로 규칙을 바꿔도 예제 검사가 통과할 수 있습니다. 운영 환경의 탐지율·오탐률 수치는 별도 실측이 필요합니다.
+- 검증기는 YARA를 실제 컴파일하거나 Sigma를 SIEM 쿼리로 변환하지 않습니다. 또한 `PyYAML`이 설치된 환경이면 모든 `.yml`을 `yaml.safe_load`로 추가 파싱 검증합니다.
 - 문자열을 나눠 쓰거나 실행 중에 명령을 조합하면 정적 검사에서 놓칠 수 있습니다. 프로세스 생성 로그에도 명령줄이 누락되거나 잘리면 탐지에 필요한 단서가 남지 않습니다.
 
 ## 폴더 구조
@@ -78,6 +95,16 @@ mcp-soc-detection-rules/
 |-- sigma/
 |   |-- mcp_suspicious_stdio_spawn.yml
 |   `-- mcp_imds_ssrf_attempt.yml
+|-- cve-2025-6514-mcp-remote/
+|   |-- ANALYSIS.md
+|   |-- yara/
+|   |   `-- cve_2025_6514_mcp_remote_oauth.yar
+|   `-- sigma/
+|       `-- cve_2025_6514_mcp_remote_cmdi.yml
+|-- cve-2025-49596-mcp-inspector/
+|   |-- ANALYSIS.md
+|   `-- sigma/
+|       `-- cve_2025_49596_mcp_inspector_rce.yml
 |-- tests/
 |   `-- validate_rules.py
 |-- .gitignore
