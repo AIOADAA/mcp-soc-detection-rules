@@ -527,6 +527,13 @@ def validate_sigma_yaml_parse(sigma_files: List[Path]) -> List[str]:
 
         if not isinstance(data, dict):
             errors.append(f"{path.name}: yaml.safe_load did not return a mapping")
+            continue
+
+        tags = data.get("tags")
+        if isinstance(tags, list):
+            for tag in tags:
+                if not isinstance(tag, str) or "." not in tag or tag.startswith(".") or tag.endswith("."):
+                    errors.append(f"{path.name}: Sigma tag '{tag}' must be namespaced (namespace.name)")
 
     return errors
 

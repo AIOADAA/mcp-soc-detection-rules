@@ -20,7 +20,7 @@ FP 트리아지: OAuth 관련 정상 스크립트라도 셸 메타문자 포함 
 
 ## 4) cve_2025_49596_mcp_inspector_rce
 ```spl
-index=* sourcetype=* (ParentImage="*mcp-inspector*" OR ParentImage="*inspector*" OR ParentImage="*node*" OR ParentImage="*npx*") ((CommandLine="*bash -c*" OR CommandLine="*sh -c*" OR CommandLine="*cmd.exe /c*" OR CommandLine="*powershell*" OR CommandLine="*pwsh*" OR CommandLine="*curl *" OR CommandLine="*wget *" OR CommandLine="*python -c*") OR (CommandLine="*/sse*" AND CommandLine="*stdio*" AND CommandLine="*proxy*" AND CommandLine="*--server-command*"))
+index=* sourcetype=* (ParentImage="*mcp-inspector*" OR ParentImage="*inspector*" OR ParentImage="*node*" OR ParentImage="*npx*") ((CommandLine="*bash -c*" OR CommandLine="*sh -c*" OR CommandLine="*cmd.exe /c*" OR CommandLine="*powershell*" OR CommandLine="*pwsh*" OR CommandLine="*curl *" OR CommandLine="*wget *" OR CommandLine="*python -c*") OR (CommandLine="*/sse*" AND (CommandLine="*stdio*" OR CommandLine="*proxy*" OR CommandLine="*--server-command*")))
 ```
 FP 트리아지: 로컬 inspector 디버그 세션인지 사용자/단말/목적을 로그온 기록으로 교차 확인.
 

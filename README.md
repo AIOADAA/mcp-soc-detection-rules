@@ -40,7 +40,7 @@ python tests/validate_rules.py
 
 ### 1) CVE-2025-6514 (`mcp-remote`)
 - 공개 NVD/JFrog 정보 기준으로, 신뢰하지 않는 원격 MCP 서버가 OAuth `authorization_endpoint` 값을 조작하면 명령 주입 위험이 생길 수 있습니다.
-- 영향 버전은 NVD 기준 `<= 0.1.15` 범위이며, 업데이트와 신뢰된 서버만 연결하는 운영 정책이 핵심입니다.
+- 영향 버전은 NVD 기준 `0.0.5 ~ 0.1.15`(포함) 범위이며, 업데이트와 신뢰된 서버만 연결하는 운영 정책이 핵심입니다.
 - 상세 분석: [cve-2025-6514-mcp-remote/ANALYSIS.md](cve-2025-6514-mcp-remote/ANALYSIS.md)
 
 ### 2) CVE-2025-49596 (`MCP Inspector`)

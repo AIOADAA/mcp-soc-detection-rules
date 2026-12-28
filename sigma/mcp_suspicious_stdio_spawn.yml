@@ -32,5 +32,5 @@ tags:
   - attack.execution
   - attack.command_and_scripting_interpreter
   - attack.t1059
-  - mcp
+  - custom.mcp
 

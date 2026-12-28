@@ -36,6 +36,6 @@ tags:
   - attack.discovery
   - attack.t1526
   - attack.t1552
-  - mcp
-  - ssrf
+  - custom.mcp
+  - custom.ssrf
 

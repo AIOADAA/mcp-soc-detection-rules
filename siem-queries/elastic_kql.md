@@ -8,19 +8,19 @@ FP 트리아지: 배포 스크립트/업데이터의 정상 셸 호출인지 변
 
 ## 2) mcp_imds_ssrf_attempt
 ```kql
-(process.parent.executable:(*uvx* or *npx* or *node* or *python* or *python3*) or process.parent.name:(uvx or npx or node or python or python3)) and process.command_line:(*169.254.169.254* or *metadata.google.internal* or */latest/meta-data* or *Metadata-Flavor:\ Google*) and process.command_line:(*curl\ * or *wget\ * or *Invoke-WebRequest* or *python\ -c*)
+(process.parent.executable:(*uvx* or *npx* or *node* or *python* or *python3*) or process.parent.name:(uvx or npx or node or python or python3)) and process.command_line:(*169.254.169.254* or *metadata.google.internal* or */latest/meta-data* or *Metadata-Flavor\:\ Google*) and process.command_line:(*curl\ * or *wget\ * or *Invoke-WebRequest* or *python\ -c*)
 ```
 FP 트리아지: 클라우드 부트스트랩/자산 수집 작업 시간대와 일치하는지 먼저 대조.
 
 ## 3) cve_2025_6514_mcp_remote_cmdi
 ```kql
-(process.parent.executable:(*mcp-remote* or *node* or *npx*) or process.parent.name:(mcp-remote or node or npx)) and process.command_line:(*authorization_endpoint* or *oauth* or *openid-configuration*) and process.command_line:(*bash\ -c* or *sh\ -c* or *cmd.exe\ /c* or *powershell* or *pwsh* or *$(* or *&&* or *||* or *|* or *;*)
+(process.parent.executable:(*mcp-remote* or *node* or *npx*) or process.parent.name:(mcp-remote or node or npx)) and process.command_line:(*authorization_endpoint* or *oauth* or *openid-configuration*) and process.command_line:(*bash\ -c* or *sh\ -c* or *cmd.exe\ /c* or *powershell* or *pwsh* or *$\(* or *&&* or *||* or *|* or *;*)
 ```
 FP 트리아지: 승인된 OAuth 테스트 자동화인지, 실행된 하위 명령이 사전 허용 목록인지 확인.
 
 ## 4) cve_2025_49596_mcp_inspector_rce
 ```kql
-(process.parent.executable:(*mcp-inspector* or *inspector* or *node* or *npx*) or process.parent.name:(mcp-inspector or inspector or node or npx)) and (process.command_line:(*bash\ -c* or *sh\ -c* or *cmd.exe\ /c* or *powershell* or *pwsh* or *curl\ * or *wget\ * or *python\ -c*) or (process.command_line:*/sse* and process.command_line:(*stdio* and *proxy* and *--server-command*)))
+(process.parent.executable:(*mcp-inspector* or *inspector* or *node* or *npx*) or process.parent.name:(mcp-inspector or inspector or node or npx)) and (process.command_line:(*bash\ -c* or *sh\ -c* or *cmd.exe\ /c* or *powershell* or *pwsh* or *curl\ * or *wget\ * or *python\ -c*) or (process.command_line:*/sse* and process.command_line:(*stdio* or *proxy* or *--server-command*)))
 ```
 FP 트리아지: 개발자 로컬 디버깅 세션인지 포트, 사용자, 실행 시간으로 교차 확인.
 
