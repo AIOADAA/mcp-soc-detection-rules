@@ -1,0 +1,36 @@
+title: MCP Runtime Suspicious STDIO Spawn
+id: 6b8f572e-3f44-4f4d-8e2f-61e3958c74c3
+status: experimental
+description: Detects suspicious shell/curl/powershell child process spawns from MCP server runtime processes such as uvx, npx, node, or python.
+author: AIOADAA
+date: 2026-12-28
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_parent:
+    ParentImage|contains:
+      - uvx
+      - npx
+      - node
+      - python
+      - python3
+  selection_child:
+    CommandLine|contains:
+      - curl 
+      - wget 
+      - powershell
+      - pwsh
+      - bash -c
+      - sh -c
+  condition: selection_parent and selection_child
+falsepositives:
+  - Legitimate updater or deployment scripts executed by trusted MCP services
+  - Security tooling that intentionally validates egress controls
+level: high
+tags:
+  - attack.execution
+  - attack.command_and_scripting_interpreter
+  - attack.t1059
+  - mcp
+

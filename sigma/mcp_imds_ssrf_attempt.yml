@@ -1,0 +1,41 @@
+title: MCP Runtime IMDS SSRF Attempt
+id: 4f6bb4fc-7692-4d31-b17d-d81fdb8158e5
+status: experimental
+description: Detects attempts to access cloud metadata endpoints (IMDS) from local agent or MCP tool runtimes.
+author: AIOADAA
+date: 2026-12-28
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_parent:
+    ParentImage|contains:
+      - uvx
+      - npx
+      - node
+      - python
+      - python3
+  selection_imds_target:
+    CommandLine|contains:
+      - 169.254.169.254
+      - metadata.google.internal
+      - /latest/meta-data
+      - "Metadata-Flavor: Google"
+  selection_tool:
+    CommandLine|contains:
+      - curl 
+      - wget 
+      - Invoke-WebRequest
+      - python -c
+  condition: selection_parent and selection_imds_target and selection_tool
+falsepositives:
+  - Approved cloud bootstrap or inventory jobs in controlled environments
+  - Security testing with explicit authorization
+level: high
+tags:
+  - attack.discovery
+  - attack.t1526
+  - attack.t1552
+  - mcp
+  - ssrf
+
