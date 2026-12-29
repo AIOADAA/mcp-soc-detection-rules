@@ -7,7 +7,7 @@ index=windows sourcetype=XmlWinEventLog EventCode=1 (ParentImage="*uvx*" OR Pare
 FP 트리아지: 정상 배포/업데이트 자동화에서 나온 명령인지 change ticket과 함께 확인.
 
 ## 2) mcp_imds_ssrf_attempt
-Scope: Linux process events only (`logsource.product: linux`).
+Scope: Linux process creation. Adjust the source, event filter, and field mappings for your Linux Sysmon or auditd data.
 
 ```spl
 index=linux sourcetype=* (ParentImage="*uvx*" OR ParentImage="*npx*" OR ParentImage="*node*" OR ParentImage="*python*" OR ParentImage="*python3*") (CommandLine="*169.254.169.254*" OR CommandLine="*metadata.google.internal*" OR CommandLine="*/latest/meta-data*" OR CommandLine="*Metadata-Flavor: Google*") (CommandLine="*curl *" OR CommandLine="*wget *" OR CommandLine="*Invoke-WebRequest*" OR CommandLine="*python -c*")
@@ -37,3 +37,11 @@ Scope: Linux process events only (`logsource.product: linux`).
 index=linux sourcetype=* (ParentImage="*node*" OR ParentImage="*npx*" OR ParentImage="*server-filesystem*") (CommandLine="*server-filesystem*" OR CommandLine="*@modelcontextprotocol/server-filesystem*" OR CommandLine="*allowed_directories*" OR CommandLine="*allowedDirectories*") ((CommandLine="*ln -s*" OR CommandLine="*symlink*") OR (CommandLine="*../*" OR CommandLine="*/allowed_dir_evil*" OR CommandLine="*/etc/passwd*" OR CommandLine="*/etc/shadow*" OR CommandLine="*.ssh/*" OR CommandLine="*.bashrc*" OR CommandLine="*cron*"))
 ```
 FP 트리아지: 정당한 테스트가 아니라면 허용 루트 밖 경로 접근 시도 여부를 파일 감사 로그로 즉시 확인.
+
+## 6) mcp_encoded_imds_egress (Rule 11)
+Scope: Linux process events only (`logsource.product: linux`).
+
+```spl
+index=linux source="*Sysmon*" EventCode=1 (ParentImage="*mcp*" OR ParentImage="*uvx*" OR ParentImage="*npx*" OR ParentImage="*node*" OR ParentImage="*python*" OR ParentImage="*python3*") (CommandLine="*0x7f000001*" OR CommandLine="*2130706433*" OR CommandLine="*0177.0.0.1*" OR CommandLine="*::ffff:127.0.0.1*" OR CommandLine="*::ffff:169.254.169.254*" OR CommandLine="*169.254.169.254*") (CommandLine="*curl *" OR CommandLine="*wget *" OR CommandLine="*python*" OR CommandLine="*node*")
+```
+FP 트리아지: 로컬 상태 점검이나 클라우드 초기화 작업인지 실행 기록과 대조.

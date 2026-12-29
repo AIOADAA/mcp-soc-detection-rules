@@ -29,3 +29,9 @@ FP 트리아지: 개발자 로컬 디버깅 세션인지 포트, 사용자, 실�
 host.os.type:"linux" and ((process.parent.executable:(*node* or *npx* or *server-filesystem*) or process.parent.name:(node or npx or server-filesystem)) and process.command_line:(*server-filesystem* or *@modelcontextprotocol/server-filesystem* or *allowed_directories* or *allowedDirectories*) and (process.command_line:(*ln\ -s* or *symlink*) or process.command_line:(*../* or */allowed_dir_evil* or */etc/passwd* or */etc/shadow* or *.ssh/* or *.bashrc* or *cron*)))
 ```
 FP 트리아지: 의도된 파일시스템 보안 테스트가 아니라면 즉시 작업 디렉터리 이탈 여부와 대상 파일 경로를 확인.
+
+## 6) mcp_encoded_imds_egress (Rule 11)
+```kql
+event.category:process and event.type:start and host.os.type:"linux" and ((process.parent.executable:(*mcp* or *uvx* or *npx* or *node* or *python* or *python3*) or process.parent.name:(*mcp* or uvx or npx or node or python or python3)) and process.command_line:(*0x7f000001* or *2130706433* or *0177.0.0.1* or *\:\:ffff\:127.0.0.1* or *\:\:ffff\:169.254.169.254* or *169.254.169.254*) and process.command_line:(*curl\ * or *wget\ * or *python* or *node*))
+```
+FP 트리아지: 로컬 상태 점검이나 클라우드 초기화 작업인지 실행 기록과 대조.

@@ -134,3 +134,31 @@ DeviceProcessEvents
    or tolower(ProcessCommandLine) contains "cron"
 ```
 FP 트리아지: 테스트 목적이 아니라면 즉시 실제 접근 대상 경로가 허용 루트 밖인지 파일 접근 로그와 대조.
+
+## 6) mcp_encoded_imds_egress (Rule 11)
+```kql
+// Scope: Linux process events only (logsource.product: linux)
+DeviceProcessEvents
+| join kind=inner (
+    DeviceInfo
+    | summarize arg_max(Timestamp, OSPlatform) by DeviceId
+    | where OSPlatform == "Linux"
+  ) on DeviceId
+| where tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "mcp"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "uvx"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "npx"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "node"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "python"
+   or tolower(strcat(InitiatingProcessFolderPath, "/", InitiatingProcessFileName)) contains "python3"
+| where tolower(ProcessCommandLine) contains "0x7f000001"
+   or tolower(ProcessCommandLine) contains "2130706433"
+   or tolower(ProcessCommandLine) contains "0177.0.0.1"
+   or tolower(ProcessCommandLine) contains "::ffff:127.0.0.1"
+   or tolower(ProcessCommandLine) contains "::ffff:169.254.169.254"
+   or tolower(ProcessCommandLine) contains "169.254.169.254"
+| where tolower(ProcessCommandLine) contains "curl "
+   or tolower(ProcessCommandLine) contains "wget "
+   or tolower(ProcessCommandLine) contains "python"
+   or tolower(ProcessCommandLine) contains "node"
+```
+FP 트리아지: 로컬 상태 점검이나 클라우드 초기화 작업인지 실행 기록과 대조.

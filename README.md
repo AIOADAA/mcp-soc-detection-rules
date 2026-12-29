@@ -4,7 +4,7 @@
 
 MCP(Model Context Protocol) 서버와 에이전트 스킬을 점검할 때 쓰는 탐지 규칙 모음입니다. 설치 전에는 **YARA**로 스킬 문서·메타데이터를 정적으로 보고, 실행 후에는 **Sigma**로 프로세스 생성 로그에서 의심 행위를 찾습니다.
 
-현재 규칙 수: **4 YARA + 5 Sigma = 9 rules**
+v1.5 규칙 수: **5 YARA + 6 Sigma = 11 rules**
 
 ## Quickstart | 한 줄로 검증하기
 
@@ -37,6 +37,10 @@ python tests/validate_rules.py
 | [CVE-2025-6514 mcp-remote CMDI](cve-2025-6514-mcp-remote/sigma/cve_2025_6514_mcp_remote_cmdi.yml) | Sigma · Linux `process_creation` | `mcp-remote/node/npx` 문맥 + OAuth 처리 중 비정상 셸 실행 |
 | [CVE-2025-49596 inspector RCE](cve-2025-49596-mcp-inspector/sigma/cve_2025_49596_mcp_inspector_rce.yml) | Sigma · Linux `process_creation` | `mcp-inspector` 문맥에서 `/sse`/`stdio` 또는 의심 자식 프로세스 실행 |
 | [CVE-2025-53109/53110 filesystem escape](cve-2025-53109-53110-filesystem-mcp/sigma/cve_2025_53109_53110_filesystem_escape.yml) | Sigma · Linux `process_creation` | `server-filesystem/node/npx` 문맥 + 심볼릭 링크 생성 또는 루트 이탈 접근 단서 결합 |
+| [mcp_indirect_prompt_egress_bypass](yara/mcp_indirect_prompt_egress_bypass.yar) | YARA · 도구 응답, 스킬 문서 | 역할을 바꾸거나 기존 지시를 무시하라는 문구와 내부 주소의 변형 표기 또는 IMDS 주소가 같은 파일에 등장 |
+| [MCP Runtime Encoded Loopback or IMDS Egress](sigma/mcp_encoded_imds_egress.yml) | Sigma · Linux `process_creation` | 런타임이 띄운 자식 프로세스의 명령줄에 요청 도구나 인터프리터와 루프백 주소의 변형 표기 또는 IMDS 주소가 함께 등장 |
+
+규칙 10·11 관련 실습: [AIOADAA/mcp-vuln-lab Lab 06 (`06_untrusted_url_guard`)](https://github.com/AIOADAA/mcp-vuln-lab/tree/main/labs/06_untrusted_url_guard). 두 규칙 모두 문자열을 검사하므로 실제 접속 여부는 네트워크 로그에서 확인하세요.
 
 ## 실제 MCP CVE 케이스 스터디 (4건 / 3폴더)
 
@@ -105,7 +109,7 @@ python tests/validate_rules.py
 ## 검증 범위와 한계
 
 - 로컬 [검증 스크립트](tests/validate_rules.py)는 **의존성 없이** 구조/필수 필드/합성 fixture(positive·benign) 중심으로 빠르게 확인합니다.
-- 합성 예제는 **9개 규칙 전부**를 대상으로 합니다. 다만 별도 Python 함수로 조건을 흉내 내는 방식이라, 운영 환경 탐지율·오탐률은 실제 로그/데이터로 추가 검증이 필요합니다.
+- 합성 예제는 **11개 규칙 전부**를 대상으로 합니다. 다만 별도 Python 함수로 조건을 흉내 내는 방식이라, 운영 환경 탐지율·오탐률은 실제 로그/데이터로 추가 검증이 필요합니다.
 - GitHub Actions CI는 여기서 한 단계 더 검증합니다. `pySigma`로 모든 Sigma `.yml`을 실제 로딩하고, `yara-python`으로 모든 YARA `.yar`를 실제 컴파일한 뒤 positive/benign 매칭(오탐 포함)까지 확인합니다.
 - 문자열을 나눠 쓰거나 실행 중에 명령을 조합하면 정적 검사에서 놓칠 수 있습니다. 프로세스 생성 로그에도 명령줄이 누락되거나 잘리면 탐지에 필요한 단서가 남지 않습니다.
 
@@ -118,10 +122,12 @@ mcp-soc-detection-rules/
 |       `-- validate-rules.yml
 |-- yara/
 |   |-- mcp_skill_exfil_chain.yar
-|   `-- mcp_prompt_injection_hidden.yar
+|   |-- mcp_prompt_injection_hidden.yar
+|   `-- mcp_indirect_prompt_egress_bypass.yar
 |-- sigma/
 |   |-- mcp_suspicious_stdio_spawn.yml
-|   `-- mcp_imds_ssrf_attempt.yml
+|   |-- mcp_imds_ssrf_attempt.yml
+|   `-- mcp_encoded_imds_egress.yml
 |-- cve-2025-6514-mcp-remote/
 |   |-- ANALYSIS.md
 |   |-- yara/

@@ -1,0 +1,43 @@
+title: MCP Runtime Encoded Loopback or IMDS Egress
+id: 3168e41b-a47a-4141-a7c8-cc6fc9b15065
+status: experimental
+description: Detects Linux runtime children whose command lines pair a request tool or interpreter with an encoded loopback address or IMDS target.
+author: AIOADAA
+date: 2026-12-29
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_parent:
+    ParentImage|contains:
+      - mcp
+      - uvx
+      - npx
+      - node
+      - python
+      - python3
+  selection_target:
+    CommandLine|contains:
+      - "0x7f000001"
+      - "2130706433"
+      - "0177.0.0.1"
+      - "::ffff:127.0.0.1"
+      - "::ffff:169.254.169.254"
+      - "169.254.169.254"
+  selection_tool:
+    CommandLine|contains:
+      - "curl "
+      - "wget "
+      - python
+      - node
+  condition: selection_parent and selection_target and selection_tool
+falsepositives:
+  - Local service health checks and URL parser tests
+  - Approved cloud instance initialization and inventory jobs
+level: high
+tags:
+  - attack.discovery
+  - attack.t1526
+  - attack.t1552
+  - custom.mcp
+  - custom.ssrf
